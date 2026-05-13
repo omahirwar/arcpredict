@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArcBet — Prediction Markets on Arc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080a0f;
+    --surface: #0e1117;
+    --surface2: #141820;
+    --surface3: #1a2030;
+    --border: #1e2535;
+    --border2: #252d40;
+    --arc: #3b82f6;
+    --arc-glow: rgba(59,130,246,0.15);
+    --arc-dim: rgba(59,130,246,0.5);
+    --yes: #22c55e;
+    --yes-glow: rgba(34,197,94,0.12);
+    --no: #ef4444;
+    --no-glow: rgba(239,68,68,0.12);
+    --text: #e8edf5;
+    --text2: #8899b4;
+    --text3: #4a5a78;
+    --usdc: #2775ca;
+    --gold: #f59e0b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glow blobs */
+  .blob1 {
+    position: fixed;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(59,130,246,0.07) 0%, transparent 70%);
+    top: -200px;
+    left: -100px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .blob2 {
+    position: fixed;
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(34,197,94,0.05) 0%, transparent 70%);
+    bottom: 100px;
+    right: -100px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== NAV ===== */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(8,10,15,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+  }
+
+  .logo-icon {
+    width: 30px;
+    height: 30px;
+    background: var(--arc);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    box-shadow: 0 0 20px var(--arc-dim);
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .nav-link {
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+  .nav-link:hover { color: var(--text); background: var(--surface2); }
+  .nav-link.active { color: var(--arc); background: var(--arc-glow); }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .chain-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 12px;
+    color: var(--text2);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .chain-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--yes);
+    box-shadow: 0 0 6px var(--yes);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .btn-connect {
+    background: var(--arc);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 18px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+    box-shadow: 0 0 20px rgba(59,130,246,0.3);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .btn-connect:hover {
+    background: #2563eb;
+    box-shadow: 0 0 30px rgba(59,130,246,0.5);
+    transform: translateY(-1px);
+  }
+
+  .btn-connected {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+  .btn-connected:hover { border-color: var(--arc); }
+  .wallet-avatar {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #22c55e);
+  }
+
+  /* ===== MAIN ===== */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* ===== HERO STATS ===== */
+  .hero {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 40px;
+    gap: 24px;
+  }
+
+  .hero-left h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    margin-bottom: 8px;
+  }
+
+  .hero-left h1 span {
+    background: linear-gradient(90deg, var(--arc), #60a5fa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero-left p {
+    color: var(--text2);
+    font-size: 14.5px;
+    line-height: 1.6;
+    max-width: 380px;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 24px;
+    min-width: 130px;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: var(--border2); }
+
+  .stat-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text3);
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .stat-value.blue { color: var(--arc); }
+  .stat-value.green { color: var(--yes); }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 3px;
+  }
+
+  /* ===== FAUCET BANNER ===== */
+  .faucet-banner {
+    background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(34,197,94,0.05));
+    border: 1px solid rgba(59,130,246,0.2);
+    border-radius: 14px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    animation: slideIn 0.5s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .faucet-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .faucet-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--arc-glow);
+    border: 1px solid var(--arc-dim);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .faucet-text strong {
+    font-size: 13.5px;
+    font-weight: 600;
+    display: block;
+  }
+
+  .faucet-text span {
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .btn-faucet {
+    background: transparent;
+    border: 1px solid var(--arc-dim);
+    color: var(--arc);
+    border-radius: 8px;
+    padding: 7px 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-faucet:hover {
+    background: var(--arc-glow);
+    border-color: var(--arc);
+  }
+
+  /* ===== FILTERS ===== */
+  .filters {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    gap: 16px;
+  }
+
+  .filter-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+  }
+
+  .filter-tab {
+    padding: 6px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--text2);
+    transition: all 0.2s;
+    border: none;
+    background: none;
+  }
+  .filter-tab.active {
+    background: var(--surface3);
+    color: var(--text);
+    border: 1px solid var(--border2);
+  }
+
+  .sort-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+  }
+
+  /* ===== MARKETS GRID ===== */
+  .markets-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+  }
+
+  /* ===== MARKET CARD ===== */
+  .market-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+    animation: cardIn 0.4s ease both;
+  }
+
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .market-card:nth-child(2) { animation-delay: 0.05s; }
+  .market-card:nth-child(3) { animation-delay: 0.1s; }
+  .market-card:nth-child(4) { animation-delay: 0.15s; }
+  .market-card:nth-child(5) { animation-delay: 0.2s; }
+  .market-card:nth-child(6) { animation-delay: 0.25s; }
+
+  .market-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 60%, rgba(59,130,246,0.03));
+    pointer-events: none;
+  }
+
+  .market-card:hover {
+    border-color: var(--border2);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .card-category {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text3);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .cat-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  .card-volume {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .card-question {
+    font-family: 'Syne', sans-serif;
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+
+  /* Progress bar */
+  .odds-bar {
+    border-radius: 6px;
+    overflow: hidden;
+    height: 6px;
+    background: var(--no-glow);
+    margin-bottom: 10px;
+    display: flex;
+  }
+
+  .bar-yes {
+    height: 100%;
+    background: var(--yes);
+    border-radius: 6px 0 0 6px;
+    transition: width 0.5s ease;
+    position: relative;
+  }
+
+  .bar-yes::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: rgba(255,255,255,0.3);
+  }
+
+  .bar-no {
+    height: 100%;
+    background: var(--no);
+    border-radius: 0 6px 6px 0;
+    transition: width 0.5s ease;
+  }
+
+  .odds-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .odds-yes {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--yes);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .odds-no {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--no);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* Bet buttons */
+  .bet-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .btn-yes, .btn-no {
+    padding: 9px 0;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn-yes {
+    background: var(--yes-glow);
+    color: var(--yes);
+    border: 1px solid rgba(34,197,94,0.2);
+  }
+  .btn-yes:hover {
+    background: rgba(34,197,94,0.18);
+    border-color: var(--yes);
+    transform: scale(1.02);
+  }
+
+  .btn-no {
+    background: var(--no-glow);
+    color: var(--no);
+    border: 1px solid rgba(239,68,68,0.2);
+  }
+  .btn-no:hover {
+    background: rgba(239,68,68,0.18);
+    border-color: var(--no);
+    transform: scale(1.02);
+  }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    color: var(--text3);
+  }
+
+  .meta-item svg { opacity: 0.5; }
+
+  .card-deadline {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* Hot badge */
+  .badge-hot {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: linear-gradient(135deg, #f59e0b, #ef4444);
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ===== BET MODAL ===== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 28px;
+    width: 100%;
+    max-width: 420px;
+    transform: translateY(20px) scale(0.97);
+    transition: transform 0.25s;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.6);
+  }
+  .modal-overlay.open .modal {
+    transform: translateY(0) scale(1);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .modal-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: all 0.2s;
+  }
+  .modal-close:hover { color: var(--text); border-color: var(--border2); }
+
+  .modal-question {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    margin-bottom: 20px;
+    color: var(--text2);
+  }
+
+  .outcome-selector {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .outcome-btn {
+    padding: 10px;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    font-weight: 700;
+    font-size: 14px;
+    font-family: 'Syne', sans-serif;
+  }
+
+  .outcome-yes {
+    background: var(--yes-glow);
+    color: var(--yes);
+    border-color: rgba(34,197,94,0.3);
+  }
+  .outcome-yes.selected, .outcome-yes:hover {
+    border-color: var(--yes);
+    background: rgba(34,197,94,0.15);
+  }
+
+  .outcome-no {
+    background: var(--no-glow);
+    color: var(--no);
+    border-color: rgba(239,68,68,0.3);
+  }
+  .outcome-no.selected, .outcome-no:hover {
+    border-color: var(--no);
+    background: rgba(239,68,68,0.15);
+  }
+
+  .amount-label {
+    font-size: 12px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 8px;
+  }
+
+  .amount-input-wrap {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    gap: 10px;
+    margin-bottom: 10px;
+    transition: border-color 0.2s;
+  }
+  .amount-input-wrap:focus-within { border-color: var(--arc); }
+
+  .amount-input {
+    background: none;
+    border: none;
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    width: 100%;
+    outline: none;
+  }
+
+  .usdc-badge {
+    background: rgba(39,117,202,0.15);
+    border: 1px solid rgba(39,117,202,0.3);
+    color: #60a5fa;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: 'Space Mono', monospace;
+    white-space: nowrap;
+  }
+
+  .quick-amounts {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+
+  .quick-btn {
+    padding: 5px 12px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Space Mono', monospace;
+  }
+  .quick-btn:hover { border-color: var(--arc); color: var(--arc); }
+
+  .modal-summary {
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 18px;
+  }
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  .summary-row:last-child { margin-bottom: 0; }
+  .summary-row .label { color: var(--text3); }
+  .summary-row .value { font-weight: 600; font-family: 'Space Mono', monospace; font-size: 12.5px; }
+  .summary-row .value.green { color: var(--yes); }
+
+  .btn-place-bet {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--arc);
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 0 30px rgba(59,130,246,0.3);
+  }
+  .btn-place-bet:hover {
+    background: #2563eb;
+    box-shadow: 0 0 40px rgba(59,130,246,0.5);
+    transform: translateY(-1px);
+  }
+
+  /* ===== WALLET MODAL ===== */
+  .wallet-modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 28px;
+    width: 100%;
+    max-width: 380px;
+    transform: translateY(20px) scale(0.97);
+    transition: transform 0.25s;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.6);
+  }
+  .modal-overlay.open .wallet-modal {
+    transform: translateY(0) scale(1);
+  }
+
+  .wallet-option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    margin-bottom: 10px;
+    transition: all 0.2s;
+  }
+  .wallet-option:hover { border-color: var(--arc); background: var(--arc-glow); }
+
+  .wallet-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+  }
+
+  .wallet-info strong { font-size: 14.5px; font-weight: 600; display: block; }
+  .wallet-info span { font-size: 12px; color: var(--text2); }
+
+  .wallet-arrow { margin-left: auto; color: var(--text3); font-size: 18px; }
+
+  /* ===== SUCCESS TOAST ===== */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--surface);
+    border: 1px solid var(--yes);
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 2000;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+    max-width: 300px;
+  }
+  .toast.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  .toast-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--yes-glow);
+    border: 1px solid var(--yes);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .toast-text strong { font-size: 13.5px; display: block; }
+  .toast-text span { font-size: 12px; color: var(--text2); }
+
+  /* ===== MY BETS PANEL ===== */
+  .my-bets-empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text3);
+  }
+  .my-bets-empty .icon { font-size: 40px; margin-bottom: 12px; }
+  .my-bets-empty p { font-size: 14px; }
+
+  /* ===== PORTFOLIO BAR ===== */
+  .portfolio-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    display: none;
+  }
+  .portfolio-bar.visible { display: flex; }
+
+  .port-item { text-align: center; }
+  .port-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; font-family: 'Space Mono', monospace; }
+  .port-value { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-top: 2px; }
+
+  /* ===== CONNECTED STATE NAV ===== */
+  .usdc-balance {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    font-family: 'Space Mono', monospace;
+    color: #60a5fa;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .hero { flex-direction: column; }
+    .hero-stats { width: 100%; }
+    .stat-card { flex: 1; min-width: unset; }
+    nav { padding: 0 16px; }
+    .nav-links { display: none; }
+    main { padding: 24px 16px 60px; }
+    .markets-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="blob1"></div>
+<div class="blob2"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="logo-icon">⚡</div>
+    ArcBet
+  </div>
+
+  <div class="nav-links">
+    <div class="nav-link active" onclick="showTab('markets')">Markets</div>
+    <div class="nav-link" onclick="showTab('mybets')">My Bets</div>
+    <div class="nav-link" onclick="showTab('leaderboard')">Leaderboard</div>
+  </div>
+
+  <div class="nav-right">
+    <div class="chain-badge">
+      <div class="chain-dot"></div>
+      Arc Testnet
+    </div>
+    <div class="usdc-balance" id="usdcBalance">
+      💧 250 USDC
+    </div>
+    <button class="btn-connect" id="connectBtn" onclick="openWalletModal()">
+      🔗 Connect Wallet
+    </button>
+    <button class="btn-connected" id="connectedBtn" onclick="disconnectWallet()">
+      <div class="wallet-avatar"></div>
+      <span id="walletAddr">0x1234...abcd</span>
+    </button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-left">
+      <h1>Predict the Future<br>on <span>Arc Testnet</span></h1>
+      <p>Bet on real-world events with USDC. Trade YES or NO shares. Earn from being right.</p>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-card">
+        <div class="stat-label">Total Volume</div>
+        <div class="stat-value blue">$48.2K</div>
+        <div class="stat-sub">↑ 12% this week</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Open Markets</div>
+        <div class="stat-value green">24</div>
+        <div class="stat-sub">6 ending soon</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Users</div>
+        <div class="stat-value">1,847</div>
+        <div class="stat-sub">Arc builders</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAUCET BANNER -->
+  <div class="faucet-banner" id="faucetBanner">
+    <div class="faucet-left">
+      <div class="faucet-icon">💧</div>
+      <div class="faucet-text">
+        <strong>Get free test USDC to start betting</strong>
+        <span>Powered by Circle Faucet — Arc Testnet only</span>
+      </div>
+    </div>
+    <button class="btn-faucet" onclick="window.open('https://faucet.circle.com','_blank')">
+      Get USDC →
+    </button>
+  </div>
+
+  <!-- PORTFOLIO BAR (shown after connect) -->
+  <div class="portfolio-bar" id="portfolioBar">
+    <div class="port-item">
+      <div class="port-label">Wallet Balance</div>
+      <div class="port-value" style="color:var(--arc)">250 USDC</div>
+    </div>
+    <div class="port-item">
+      <div class="port-label">In Markets</div>
+      <div class="port-value">35 USDC</div>
+    </div>
+    <div class="port-item">
+      <div class="port-label">P&L</div>
+      <div class="port-value" style="color:var(--yes)">+12 USDC</div>
+    </div>
+    <div class="port-item">
+      <div class="port-label">Active Bets</div>
+      <div class="port-value">3</div>
+    </div>
+    <button class="btn-faucet" onclick="window.open('https://faucet.circle.com','_blank')">
+      💧 Top Up USDC
+    </button>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="filters">
+    <div class="filter-tabs">
+      <button class="filter-tab active" onclick="filterMarkets('all', this)">All</button>
+      <button class="filter-tab" onclick="filterMarkets('crypto', this)">Crypto</button>
+      <button class="filter-tab" onclick="filterMarkets('arc', this)">Arc</button>
+      <button class="filter-tab" onclick="filterMarkets('tech', this)">Tech</button>
+    </div>
+    <select class="sort-select" onchange="sortMarkets(this.value)">
+      <option value="volume">Sort: Volume</option>
+      <option value="ending">Sort: Ending Soon</option>
+      <option value="newest">Sort: Newest</option>
+    </select>
+  </div>
+
+  <!-- MARKETS TAB -->
+  <div id="tab-markets">
+    <div class="markets-grid" id="marketsGrid"></div>
+  </div>
+
+  <!-- MY BETS TAB -->
+  <div id="tab-mybets" style="display:none">
+    <div class="my-bets-empty" id="noBetsMsg">
+      <div class="icon">🎯</div>
+      <p>No active bets yet.<br>Connect wallet and place your first bet!</p>
+    </div>
+    <div id="myBetsList"></div>
+  </div>
+
+  <!-- LEADERBOARD TAB -->
+  <div id="tab-leaderboard" style="display:none">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden">
+      <div style="padding:20px;border-bottom:1px solid var(--border);font-family:'Syne',sans-serif;font-weight:700;font-size:16px">🏆 Top Predictors</div>
+      <div id="leaderboardList"></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- BET MODAL -->
+<div class="modal-overlay" id="betModal" onclick="closeBetModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Place a Bet</div>
+      <button class="modal-close" onclick="closeBetModalDirect()">✕</button>
+    </div>
+    <div class="modal-question" id="modalQuestion">Will Bitcoin reach $150K in 2025?</div>
+    <div class="outcome-selector">
+      <div class="outcome-btn outcome-yes selected" id="outcomeYes" onclick="selectOutcome('YES')">✅ YES</div>
+      <div class="outcome-btn outcome-no" id="outcomeNo" onclick="selectOutcome('NO')">❌ NO</div>
+    </div>
+    <div class="amount-label">Amount</div>
+    <div class="amount-input-wrap">
+      <input type="number" class="amount-input" id="betAmount" value="10" min="1" max="250" oninput="updateSummary()">
+      <div class="usdc-badge">USDC</div>
+    </div>
+    <div class="quick-amounts">
+      <button class="quick-btn" onclick="setAmount(5)">5</button>
+      <button class="quick-btn" onclick="setAmount(10)">10</button>
+      <button class="quick-btn" onclick="setAmount(25)">25</button>
+      <button class="quick-btn" onclick="setAmount(50)">50</button>
+      <button class="quick-btn" onclick="setAmount(100)">100</button>
+    </div>
+    <div class="modal-summary">
+      <div class="summary-row">
+        <span class="label">Outcome</span>
+        <span class="value" id="summaryOutcome" style="color:var(--yes)">YES</span>
+      </div>
+      <div class="summary-row">
+        <span class="label">Avg Price</span>
+        <span class="value" id="summaryPrice">0.67¢</span>
+      </div>
+      <div class="summary-row">
+        <span class="label">Shares</span>
+        <span class="value" id="summaryShares">14.9</span>
+      </div>
+      <div class="summary-row">
+        <span class="label">Potential Win</span>
+        <span class="value green" id="summaryWin">+$14.92</span>
+      </div>
+    </div>
+    <button class="btn-place-bet" onclick="placeBet()">
+      ⚡ Place Bet on Arc Testnet
+    </button>
+  </div>
+</div>
+
+<!-- WALLET MODAL -->
+<div class="modal-overlay" id="walletModal" onclick="closeWalletModal(event)">
+  <div class="wallet-modal">
+    <div class="modal-header">
+      <div class="modal-title">Connect Wallet</div>
+      <button class="modal-close" onclick="closeWalletModalDirect()">✕</button>
+    </div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:18px">Connect your wallet to Arc Testnet and start predicting.</p>
+    <div class="wallet-option" onclick="connectWallet('metamask')">
+      <div class="wallet-icon" style="background:rgba(245,159,11,0.1)">🦊</div>
+      <div class="wallet-info">
+        <strong>MetaMask</strong>
+        <span>Connect using browser wallet</span>
+      </div>
+      <div class="wallet-arrow">›</div>
+    </div>
+    <div class="wallet-option" onclick="connectWallet('rainbow')">
+      <div class="wallet-icon" style="background:rgba(99,102,241,0.1)">🌈</div>
+      <div class="wallet-info">
+        <strong>Rainbow</strong>
+        <span>The fun way to use Ethereum</span>
+      </div>
+      <div class="wallet-arrow">›</div>
+    </div>
+    <div class="wallet-option" onclick="connectWallet('coinbase')">
+      <div class="wallet-icon" style="background:rgba(39,117,202,0.1)">🔵</div>
+      <div class="wallet-info">
+        <strong>Coinbase Wallet</strong>
+        <span>Your keys, your crypto</span>
+      </div>
+      <div class="wallet-arrow">›</div>
+    </div>
+    <div style="margin-top:14px;text-align:center;font-size:11.5px;color:var(--text3)">
+      New to crypto? <a href="https://faucet.circle.com" target="_blank" style="color:var(--arc)">Get free test USDC →</a>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-icon">✅</div>
+  <div class="toast-text">
+    <strong id="toastTitle">Bet Placed!</strong>
+    <span id="toastMsg">Transaction confirmed on Arc</span>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const markets = [
+  {
+    id: 1,
+    question: "Will Bitcoin reach $150K before end of 2025?",
+    category: "crypto",
+    catColor: "#f59e0b",
+    yes: 67,
+    volume: "12,400",
+    traders: 342,
+    deadline: "Dec 31, 2025",
+    hot: true
+  },
+  {
+    id: 2,
+    question: "Will Arc Testnet reach 10K daily active users in 2025?",
+    category: "arc",
+    catColor: "#3b82f6",
+    yes: 54,
+    volume: "8,200",
+    traders: 218,
+    deadline: "Dec 31, 2025",
+    hot: false
+  },
+  {
+    id: 3,
+    question: "Will Ethereum ETF staking be approved by SEC in 2025?",
+    category: "crypto",
+    catColor: "#f59e0b",
+    yes: 72,
+    volume: "15,800",
+    traders: 489,
+    deadline: "Nov 30, 2025",
+    hot: true
+  },
+  {
+    id: 4,
+    question: "Will Circle launch USDC on 5+ new chains before Q4 2025?",
+    category: "arc",
+    catColor: "#3b82f6",
+    yes: 81,
+    volume: "5,100",
+    traders: 163,
+    deadline: "Sep 30, 2025",
+    hot: false
+  },
+  {
+    id: 5,
+    question: "Will Apple release a dedicated crypto wallet feature in iOS 19?",
+    category: "tech",
+    catColor: "#a855f7",
+    yes: 38,
+    volume: "9,700",
+    traders: 271,
+    deadline: "Sep 22, 2025",
+    hot: false
+  },
+  {
+    id: 6,
+    question: "Will any L2 surpass Ethereum mainnet in daily transactions by 2026?",
+    category: "crypto",
+    catColor: "#f59e0b",
+    yes: 63,
+    volume: "22,300",
+    traders: 601,
+    deadline: "Jan 1, 2026",
+    hot: true
+  }
+];
+
+const leaderboard = [
+  { rank: 1, addr: "0xf3a1...9b2c", pnl: "+$1,240", bets: 47, emoji: "🥇" },
+  { rank: 2, addr: "0x7d82...3e4f", pnl: "+$890", bets: 31, emoji: "🥈" },
+  { rank: 3, addr: "0xa921...cd5e", pnl: "+$672", bets: 28, emoji: "🥉" },
+  { rank: 4, addr: "0x4bc3...7f1a", pnl: "+$445", bets: 19, emoji: "4️⃣" },
+  { rank: 5, addr: "0x9e77...2d8b", pnl: "+$312", bets: 14, emoji: "5️⃣" },
+];
+
+// ===== STATE =====
+let connected = false;
+let selectedOutcome = 'YES';
+let currentMarket = null;
+let myBets = [];
+let activeFilter = 'all';
+
+// ===== RENDER MARKETS =====
+function renderMarkets(filter = 'all') {
+  const grid = document.getElementById('marketsGrid');
+  const filtered = filter === 'all' ? markets : markets.filter(m => m.category === filter);
+  grid.innerHTML = filtered.map(m => `
+    <div class="market-card" style="animation-delay:${filtered.indexOf(m) * 0.05}s">
+      ${m.hot ? '<div class="badge-hot">🔥 Hot</div>' : ''}
+      <div class="card-top">
+        <div class="card-category">
+          <div class="cat-dot" style="background:${m.catColor}"></div>
+          ${m.category.toUpperCase()}
+        </div>
+        <div class="card-volume">Vol: $${m.volume}</div>
+      </div>
+      <div class="card-question">${m.question}</div>
+      <div class="odds-bar">
+        <div class="bar-yes" style="width:${m.yes}%"></div>
+        <div class="bar-no" style="width:${100-m.yes}%"></div>
+      </div>
+      <div class="odds-labels">
+        <div class="odds-yes">✅ YES ${m.yes}%</div>
+        <div class="odds-no">❌ NO ${100-m.yes}%</div>
+      </div>
+      <div class="bet-row">
+        <button class="btn-yes" onclick="openBetModal(${m.id}, 'YES')">Buy YES ${m.yes}¢</button>
+        <button class="btn-no" onclick="openBetModal(${m.id}, 'NO')">Buy NO ${100-m.yes}¢</button>
+      </div>
+      <div class="card-footer">
+        <div class="card-meta">
+          <div class="meta-item">👥 ${m.traders}</div>
+        </div>
+        <div class="card-deadline">⏰ ${m.deadline}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ===== RENDER LEADERBOARD =====
+function renderLeaderboard() {
+  const el = document.getElementById('leaderboardList');
+  el.innerHTML = leaderboard.map(u => `
+    <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid var(--border)">
+      <div style="font-size:20px;width:30px">${u.emoji}</div>
+      <div style="flex:1;font-family:'Space Mono',monospace;font-size:13px;color:var(--text2)">${u.addr}</div>
+      <div style="font-size:13px;color:var(--text3)">${u.bets} bets</div>
+      <div style="font-weight:700;color:var(--yes);font-family:'Syne',sans-serif">${u.pnl}</div>
+    </div>
+  `).join('');
+}
+
+// ===== TABS =====
+function showTab(tab) {
+  ['markets','mybets','leaderboard'].forEach(t => {
+    document.getElementById(`tab-${t}`).style.display = t === tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('.nav-link').forEach((el, i) => {
+    el.classList.toggle('active', ['markets','mybets','leaderboard'][i] === tab);
+  });
+  if (tab === 'leaderboard') renderLeaderboard();
+  if (tab === 'mybets') renderMyBets();
+}
+
+// ===== FILTER =====
+function filterMarkets(filter, el) {
+  activeFilter = filter;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderMarkets(filter);
+}
+
+function sortMarkets(val) {
+  // Visual only for now
+  renderMarkets(activeFilter);
+}
+
+// ===== WALLET =====
+function openWalletModal() {
+  document.getElementById('walletModal').classList.add('open');
+}
+
+function closeWalletModal(e) {
+  if (e.target === document.getElementById('walletModal')) closeWalletModalDirect();
+}
+
+function closeWalletModalDirect() {
+  document.getElementById('walletModal').classList.remove('open');
+}
+
+function connectWallet(type) {
+  closeWalletModalDirect();
+  connected = true;
+  const addr = '0x' + Math.random().toString(16).slice(2,6) + '...' + Math.random().toString(16).slice(2,6);
+  document.getElementById('walletAddr').textContent = addr;
+  document.getElementById('connectBtn').style.display = 'none';
+  document.getElementById('connectedBtn').style.display = 'flex';
+  document.getElementById('usdcBalance').style.display = 'flex';
+  document.getElementById('portfolioBar').classList.add('visible');
+  showToast('Wallet Connected! 🎉', 'Arc Testnet • 250 USDC ready');
+}
+
+function disconnectWallet() {
+  connected = false;
+  document.getElementById('connectBtn').style.display = 'flex';
+  document.getElementById('connectedBtn').style.display = 'none';
+  document.getElementById('usdcBalance').style.display = 'none';
+  document.getElementById('portfolioBar').classList.remove('visible');
+}
+
+// ===== BET MODAL =====
+function openBetModal(marketId, outcome) {
+  if (!connected) {
+    openWalletModal();
+    return;
+  }
+  currentMarket = markets.find(m => m.id === marketId);
+  document.getElementById('modalQuestion').textContent = currentMarket.question;
+  selectOutcome(outcome);
+  document.getElementById('betAmount').value = 10;
+  updateSummary();
+  document.getElementById('betModal').classList.add('open');
+}
+
+function closeBetModal(e) {
+  if (e.target === document.getElementById('betModal')) closeBetModalDirect();
+}
+
+function closeBetModalDirect() {
+  document.getElementById('betModal').classList.remove('open');
+}
+
+function selectOutcome(o) {
+  selectedOutcome = o;
+  document.getElementById('outcomeYes').classList.toggle('selected', o === 'YES');
+  document.getElementById('outcomeNo').classList.toggle('selected', o === 'NO');
+  document.getElementById('summaryOutcome').textContent = o;
+  document.getElementById('summaryOutcome').style.color = o === 'YES' ? 'var(--yes)' : 'var(--no)';
+  updateSummary();
+}
+
+function setAmount(val) {
+  document.getElementById('betAmount').value = val;
+  updateSummary();
+}
+
+function updateSummary() {
+  const amount = parseFloat(document.getElementById('betAmount').value) || 0;
+  const price = selectedOutcome === 'YES' ? currentMarket?.yes / 100 || 0.67 : (100 - (currentMarket?.yes || 67)) / 100;
+  const shares = amount / price;
+  const win = shares;
+  document.getElementById('summaryPrice').textContent = `${(price * 100).toFixed(0)}¢`;
+  document.getElementById('summaryShares').textContent = shares.toFixed(2);
+  document.getElementById('summaryWin').textContent = `+$${win.toFixed(2)}`;
+}
+
+function placeBet() {
+  const amount = parseFloat(document.getElementById('betAmount').value);
+  if (!amount || amount <= 0) return;
+
+  myBets.push({
+    question: currentMarket.question,
+    outcome: selectedOutcome,
+    amount: amount,
+    market: currentMarket.id,
+    time: new Date().toLocaleString()
+  });
+
+  closeBetModalDirect();
+  showToast('Bet Placed! ⚡', `${amount} USDC on ${selectedOutcome} · Arc Testnet`);
+}
+
+// ===== MY BETS =====
+function renderMyBets() {
+  const list = document.getElementById('myBetsList');
+  const empty = document.getElementById('noBetsMsg');
+  if (myBets.length === 0) {
+    empty.style.display = 'block';
+    list.innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+  list.innerHTML = myBets.map((b, i) => `
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:12px">
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14.5px;margin-bottom:10px">${b.question}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="display:flex;gap:10px;align-items:center">
+          <span style="padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;background:${b.outcome==='YES'?'var(--yes-glow)':'var(--no-glow)'};color:${b.outcome==='YES'?'var(--yes)':'var(--no)'}">
+            ${b.outcome==='YES'?'✅':'❌'} ${b.outcome}
+          </span>
+          <span style="font-family:'Space Mono',monospace;font-size:12px;color:var(--text2)">${b.amount} USDC</span>
+        </div>
+        <span style="font-size:11px;color:var(--text3)">${b.time}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ===== TOAST =====
+function showToast(title, msg) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastTitle').textContent = title;
+  document.getElementById('toastMsg').textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3500);
+}
+
+// ===== INIT =====
+renderMarkets();
+</script>
+</body>
+</html>
